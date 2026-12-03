@@ -19,6 +19,8 @@ export interface Product {
   scentFamily: string;
   description: string;
   motif: MotifKey;
+  image?: string;
+  imageAlt?: string;
 }
 
 export interface CartLine {

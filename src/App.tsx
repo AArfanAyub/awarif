@@ -197,7 +197,15 @@ export function App() {
           {detailProduct ? (
             <div className="mt-8 grid gap-10 md:grid-cols-2">
               <div className="flex min-h-64 items-center justify-center border border-hairline bg-white p-10">
-                <ProductMark motif={detailProduct.motif} className="h-32 w-32 text-accent" />
+                {detailProduct.image ? (
+                  <img
+                    src={`${import.meta.env.BASE_URL}${detailProduct.image}`}
+                    alt={detailProduct.imageAlt ?? detailProduct.name}
+                    className="max-h-96 w-full object-contain"
+                  />
+                ) : (
+                  <ProductMark motif={detailProduct.motif} className="h-32 w-32 text-accent" />
+                )}
               </div>
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-muted">

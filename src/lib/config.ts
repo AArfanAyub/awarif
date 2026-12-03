@@ -52,6 +52,8 @@ export const SELLER_WHATSAPP_NUMBER = '';
 const catalogue: Product[] = [
   {
     slug: 'aura-kasturi-raudah',
+    image: 'images/products/aura-kasturi-raudah.webp',
+    imageAlt: 'Photograph of three Aura Kasturi Raudah bottles',
     name: 'Aura Kasturi Raudah',
     scentFamily: 'Soft floral musk',
     description:
@@ -60,6 +62,8 @@ const catalogue: Product[] = [
   },
   {
     slug: 'aura-kasturi-gaharu',
+    image: 'images/products/aura-kasturi-gaharu.webp',
+    imageAlt: 'Photograph of three Aura Kasturi Gaharu bottles',
     name: 'Aura Kasturi Gaharu',
     scentFamily: 'Woody resinous musk',
     description:
@@ -68,6 +72,8 @@ const catalogue: Product[] = [
   },
   {
     slug: 'aura-kasturi-putih',
+    image: 'images/products/aura-kasturi-putih.webp',
+    imageAlt: 'Photograph of three Aura Kasturi Putih bottles',
     name: 'Aura Kasturi Putih',
     scentFamily: 'Clean white musk',
     description:
@@ -76,6 +82,8 @@ const catalogue: Product[] = [
   },
   {
     slug: 'aura-kasturi-hitam',
+    image: 'images/products/aura-kasturi-hitam.webp',
+    imageAlt: 'Photograph of three Aura Kasturi Hitam bottles',
     name: 'Aura Kasturi Hitam',
     scentFamily: 'Deep dark musk',
     description:
@@ -84,6 +92,8 @@ const catalogue: Product[] = [
   },
   {
     slug: 'aura-kasturi-kijang-asli',
+    image: 'images/products/aura-kasturi-kijang-asli.webp',
+    imageAlt: 'Photograph of three Aura Kasturi Kijang Asli bottles',
     name: 'Aura Kasturi Kijang Asli',
     scentFamily: 'Classic deer musk',
     description:
@@ -92,6 +102,8 @@ const catalogue: Product[] = [
   },
   {
     slug: 'aromaterapi-bidara-fresh',
+    image: 'images/products/aromaterapi-bidara-fresh.webp',
+    imageAlt: 'Photograph of three Aromaterapi Bidara Fresh roll-on bottles',
     name: 'Aromaterapi Bidara Fresh',
     scentFamily: 'Fresh herbal aromatherapy oil',
     description:
@@ -100,6 +112,8 @@ const catalogue: Product[] = [
   },
   {
     slug: 'aromastick-bidara-fresh',
+    image: 'images/products/aromastick-bidara-fresh.webp',
+    imageAlt: 'Photograph of three Aromastick Bidara Fresh inhaler sticks with keychains',
     name: 'Aromastick Bidara Fresh (Inhaler)',
     scentFamily: 'Portable herbal inhaler',
     description:

@@ -33,7 +33,16 @@ export function ProductCard({
         className="text-left"
       >
         <div className="flex h-28 items-start">
-          <ProductMark motif={product.motif} className="h-16 w-16 text-ink" />
+          {product.image ? (
+            <img
+              src={`${import.meta.env.BASE_URL}${product.image}`}
+              alt={product.imageAlt ?? product.name}
+              loading="lazy"
+              className="h-28 w-full rounded-sm border border-hairline object-cover"
+            />
+          ) : (
+            <ProductMark motif={product.motif} className="h-16 w-16 text-ink" />
+          )}
         </div>
         <h3 className="font-display text-xl text-ink">{product.name}</h3>
         <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-muted">
