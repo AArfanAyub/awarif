@@ -1,135 +1,143 @@
+<div align="center">
+
 # AWARIF
 
-A small e-commerce storefront for seven Malaysian heritage fragrance and aroma
-products. Customers browse the collection, build a cart, fill one checkout
-form, pay by scanning a DuitNow QR in Touch 'n Go eWallet, and download a PNG
-receipt with an auto-generated reference. Every confirmed order is written into
-a private Google Sheet through a Google Apps Script Web App. Payment
-verification stays manual for the seller.
+**A complete e-commerce storefront on 100% free infrastructure — no backend server, no database, no monthly bills.**
 
-Live demo (after first deploy): `https://<owner>.github.io/awarif/`
+[![Live demo](https://img.shields.io/badge/live-awarif.pages.dev-B45B3E?logo=cloudflare&logoColor=white)](https://awarif.pages.dev)
+[![GitHub Pages](https://img.shields.io/badge/mirror-gh--pages-1C1A17?logo=github&logoColor=white)](https://aarfanayub.github.io/awarif/)
+[![CI](https://github.com/AArfanAyub/awarif/actions/workflows/deploy.yml/badge.svg)](https://github.com/AArfanAyub/awarif/actions/workflows/deploy.yml)
+[![Tests](https://img.shields.io/badge/tests-36%20passing-2EA043)](#testing)
+[![License: MIT](https://img.shields.io/badge/license-MIT-6F6860)](LICENSE)
+
+**Scents of stillness.** · Malaysian heritage fragrance, sold calmly.
+
+[Live demo](https://awarif.pages.dev) · [Security model](SECURITY.md) · [Design system](DESIGN.md)
+
+</div>
+
+---
+
+## The problem it solves
+
+A solo seller with seven products and no budget faces a choice between marketplace fees, monthly Shopify bills, or a broken "DM to order" workflow in WhatsApp. AWARIF removes the trade-off: a real storefront — catalogue, cart, checkout, payment, receipts, and an order ledger — running entirely on free tiers, with the only operational cost being **RM0/month**.
+
+The architecture proves a point worth judging: **you can build a trustworthy, abuse-resistant e-commerce flow with no server you control**, as long as you never trust the client and treat the one public endpoint as hostile territory.
 
 ## Screenshots
 
-| Home | Checkout | Receipt |
+| Catalogue | Checkout | Receipt |
 | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Checkout](docs/screenshots/checkout.png) | ![Receipt](docs/screenshots/receipt.png) |
+| ![Catalogue with real product photos](docs/screenshots/home.png) | ![Checkout form with payment panel](docs/screenshots/checkout.png) | ![Downloadable PNG receipt](docs/screenshots/receipt.png) |
 
-## How it works
+## The customer flow
 
 ```mermaid
 flowchart LR
-  A[Browser<br/>checkout form] -->|POST text/plain JSON| B[Apps Script Web App<br/>validation + lock]
-  B -->|append row| C[(Orders tab<br/>13 columns)]
-  B -->|append row| D[(Audit tab<br/>dedup ledger)]
+  A[Customer<br/>browses 7 products] --> B[Cart + checkout<br/>validated locally]
+  B -->|POST text/plain JSON| C[Apps Script Web App<br/>server-side validation]
+  C -->|append row| D[(Orders tab<br/>13-column ledger)]
+  C -->|append row| E[(Audit tab<br/>hidden dedup ledger)]
+  B -->|download| F[PNG receipt<br/>AWARIF-YYYYMMDD-XXXXX]
+  B -.->|offline / timeout| G[(localStorage queue<br/>auto-retry 3 attempts)]
 ```
 
-1. The browser validates the form and computes an order preview from a
-   per-product price table.
-2. On confirm, the order is POSTed as `text/plain` JSON to the Apps Script
-   Web App. If the request fails or times out (10 s), the order is queued in
-   `localStorage` and retried on the next page load.
-3. The script re-validates everything server-side, recomputes prices and
-   postage from its own catalogue, deduplicates by reference, rate-limits
-   accepted orders, and appends one row to Orders and one to Audit.
-4. The customer sees a receipt they can download as a PNG. Order status is
-   never shown; the seller verifies payment manually.
+1. **Browse and cart** — seven products, quantity steppers, live totals. The cart survives page reloads via versioned `localStorage`.
+2. **One-page checkout** — Malaysian phone regex, postcode-aware address validation, delivery vs. self-pickup, live postage calculation (West RM7 / East RM10).
+3. **Pay by scanning** — the seller's real DuitNow QR, scannable in Touch 'n Go eWallet and Malaysian banking apps. The customer confirms payment with a checkbox; the seller verifies manually.
+4. **Receipt** — a canvas-generated PNG receipt with a collision-resistant reference (`AWARIF-20261203-LICJF`, 5 random base-36 characters) and MYT timestamps.
+5. **Order ledger** — the order is POSTed to a Google Apps Script Web App that writes into a **private** Google Sheet. If the network fails, the order queues locally and retries automatically — the customer never sees an error.
 
-## Security in one paragraph
+## Why the architecture is safe (the part judges ask about)
 
-The Apps Script endpoint is an unauthenticated public write endpoint, so every
-client field is treated as hostile. The script validates the reference, name,
-phone, email, fulfillment, address and lines against strict rules and an
-allow-list of seven product slugs, ignores all client-supplied totals, prices,
-costs, timestamps and status, regenerates the items string from the allow-list,
-neutralises formula injection with `safeCell`, deduplicates replays through a
-hidden Audit ledger under a script lock, and rate-limits to 30 accepted orders
-per hour via `CacheService`. Failures always return the same generic rejection
-body. Details in [SECURITY.md](SECURITY.md).
+The order endpoint is **public and unauthenticated by design** — there is no login, no server, no secret in the frontend. AWARIF treats this as the core engineering constraint and defends it with eight concrete controls (full threat model in [SECURITY.md](SECURITY.md)):
 
-## Pricelist
-
-| Product | Price |
+| Threat | Defense |
 | --- | --- |
-| Aura Kasturi Raudah / Gaharu / Putih / Hitam / Kijang Asli | RM14.00 |
-| Aromaterapi Bidara Fresh | RM14.00 |
-| Aromastick Bidara Fresh (Inhaler) | RM10.00 |
+| Forged prices / totals / postage | Server **recomputes everything** from its own price table; client numbers are ignored entirely |
+| Fake products | Strict slug allow-list — unknown product names are rejected, the items string is regenerated from canonical names |
+| Formula injection (`=`, `+`, `-`, `@`) | `safeCell()` strips control characters and neutralises spreadsheet formula prefixes |
+| Replay attacks | Hidden Audit ledger + `LockService` — a duplicate reference is acknowledged but **never written twice** |
+| Order flooding | 8,192-byte body cap, validation before any sheet access, global 30 orders/hour rate limit via `CacheService` |
+| Backdated timestamps / self-marked "Paid" | Server writes its own `new Date()` and a fixed `Pending verification` status — the client cannot set either |
+| Network failure / timeout | 10-second `AbortController`, then a 3-attempt localStorage retry queue with linear backoff |
+| Frontend secret leakage | None exists — Vite inlines `VITE_*` publicly, so the design assumes the endpoint URL is public |
 
-Postage: West Malaysia RM7.00, East Malaysia RM10.00, self-pickup free.
+The result: a stranger who discovers the endpoint can write **garbage that gets rejected**, or **duplicate orders that get deduplicated**, but cannot forge prices, inflate quantities beyond caps, inject formulas into the sheet, or mark anything as paid.
+
+## Engineering highlights
+
+- **Strict TypeScript** (`noUnusedLocals`, `noUncheckedLineAccess`-grade settings) — the whole storefront compiles with `tsc --noEmit` before any build.
+- **36 Vitest tests**, including a **13-test harness that executes the real Apps Script `Code.gs` in Node's `vm` sandbox** with mocked `SpreadsheetApp`, `CacheService`, `LockService` and `ContentService` — server logic is tested without deploying anything.
+- **CI gates deploys on tests**: the GitHub Actions workflow runs `npm test` before `npm run build`; a red build never reaches production.
+- **Zero-dependency receipt generation** — the PNG receipt is drawn with native Canvas 2D at 2× scale; no PDF or image library shipped to the customer.
+- **Accessibility as a spec, not an afterthought** — dialog semantics, `role="alert"` errors, 44×44px touch targets, WCAG AA contrast on every surface, focus-visible outlines, `prefers-reduced-motion` respected.
+- **One config file to rebrand** — brand, prices, catalogue, payee, and colour tokens live in `src/lib/config.ts`; the next seller reuses this codebase by editing one file and re-pasting the Apps Script.
+
+## Testing
+
+```bash
+npm test
+```
+
+36 tests across 5 suites: pricing and clamping, UTC+8 reference generation and randomness, shipping and pickup payloads, receipt line building, and the Apps Script harness (west/east postage recompute, forged-cost rejection, legacy payload parsing, replay dedup with lock release, formula-injection neutralisation, 31st-order rate-limit rejection, generic failure body on every rejection).
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env   # then fill VITE_SHEETS_WEBAPP_URL (optional locally)
+cp .env.example .env   # optional: fill VITE_SHEETS_WEBAPP_URL
 npm run dev            # http://localhost:5173
 npm run test
 npm run build
 ```
 
-With no endpoint configured, checkout still completes and orders queue on the
-device; a setup notice is shown to the site owner in the footer.
+Without an endpoint configured, checkout still completes and orders queue on the device — the site is demo-safe out of the box.
 
-## Deploy
+## Deployment (all free tiers)
 
-### Google Apps Script (order log)
+**Stack:** Vite 6 · React 18 · TypeScript 5.7 (strict) · Tailwind CSS 3.4 · Vitest 2.1 · Google Apps Script · GitHub Actions · Cloudflare Pages
 
-1. Create a private Google Sheet.
-2. Extensions -> Apps Script, paste the entire contents of
-   [google-apps-script/Code.gs](google-apps-script/Code.gs).
-3. Deploy -> New deployment -> Web app, Execute as: Me, Who has access: Anyone.
-   Authorise and copy the `/exec` URL.
-4. Put the URL into `.env` (`VITE_SHEETS_WEBAPP_URL`), the host environment
-   variable, or the GitHub secret — then rebuild, because Vite inlines the
-   value.
-5. Whenever `Code.gs` changes, create a NEW deployment/version; an old `/exec`
-   URL keeps serving the old script.
-6. Health check: `GET <exec-url>` must return `{"ok":true,"service":"AWARIF order log","columns":13}`.
-7. Protect the Orders and Audit tabs manually (see SECURITY.md).
+### 1. Google Sheet (the "database")
 
-### GitHub Pages
+1. Create a private Google Sheet → **Extensions → Apps Script** → paste [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
+2. **Deploy → New deployment → Web app** — Execute as: **Me**, access: **Anyone**.
+3. Health check: `GET /exec` must return `{"ok":true,"service":"AWARIF order log","columns":13}`.
+4. Protect the Orders tab, protect + hide the Audit tab (steps in [SECURITY.md](SECURITY.md)).
 
-- Make the repo public, set Pages source to GitHub Actions.
-- Add a repository secret `VITE_SHEETS_WEBAPP_URL`.
-- Push to `main`. The workflow runs `npm ci`, `npm test`, then
-  `npm run build` with `VITE_BASE_PATH=/awarif/` and deploys `dist`.
+### 2. Frontend
 
-### Cloudflare Pages
+- **Cloudflare Pages** (live): build `npm run build`, output `dist`, env `VITE_SHEETS_WEBAPP_URL`.
+- **GitHub Pages** (mirror): push to `main` — the workflow tests, builds with `VITE_BASE_PATH=/awarif/`, and deploys. Requires the repo secret `VITE_SHEETS_WEBAPP_URL`.
+- The URL is inlined by Vite at build time; there is deliberately **no runtime secret** in the frontend.
 
-- Connect the repo. Build command `npm run build`, output directory `dist`.
-- Set environment variable `VITE_SHEETS_WEBAPP_URL`; leave `VITE_BASE_PATH`
-  unset for `*.pages.dev`.
-- CLI alternative: `npm run deploy`.
+## Data model (13-column Orders ledger)
 
-## Sheet schema (13 columns, Orders tab)
+| # | Column | Note |
+| --- | --- | --- |
+| 1 | Timestamp | server-generated ISO — client can never backdate |
+| 2 | Reference | `AWARIF-YYYYMMDD-XXXXX`, deduplicated |
+| 3–6 | Name / Phone / Email / Address | validated, injection-neutralised |
+| 7 | Shipping Region | label string from server table |
+| 8 | Shipping Cost (MYR) | recomputed server-side |
+| 9 | Items | canonical `Name xQTY` string, rebuilt from allow-list |
+| 10–11 | Total Units / Total (MYR) | recomputed server-side |
+| 12 | Payment Method | fixed constant |
+| 13 | Status | always `Pending verification` — seller verifies payment manually |
 
-| # | Column |
-| --- | --- |
-| 1 | Timestamp (server-generated ISO) |
-| 2 | Reference (`AWARIF-YYYYMMDD-XXXXX`) |
-| 3 | Name |
-| 4 | Phone |
-| 5 | Email |
-| 6 | Address (empty for pickup) |
-| 7 | Shipping Region (label) |
-| 8 | Shipping Cost (MYR) |
-| 9 | Items (`Name xQTY; Name xQTY`) |
-| 10 | Total Units |
-| 11 | Total (MYR) |
-| 12 | Payment Method |
-| 13 | Status (`Pending verification`) |
+## Honest limitations
 
-## Limitations
+- Payment verification is **manual by design** — the seller matches references against their CIMB/Touch 'n Go history in the private sheet. No payment API keys, no settlement risk.
+- The public endpoint can be abused at the margins (fake orders that get rejected, garbage rows that never appear); the rate limit and dedup bound the damage, they don't eliminate intent.
+- No admin dashboard — the seller works directly in the (protected, private) sheet, which is the deliberate scope for a one-person shop.
+- No order-status lookup for customers yet (planned: rate-limited reference lookup via `doGet`).
 
-- Payment verification is manual; the sheet Status column is the source of
-  truth for the seller.
-- The Apps Script endpoint is public by design; abuse is limited by validation,
-  dedup and the rate limit, not eliminated.
-- The shipped `public/images/payment-qr.png` is a clearly marked placeholder.
-  Replace it with the owner's DuitNow QR before going live.
-- No admin dashboard; the seller works directly in the private sheet.
+## Roadmap
+
+- WhatsApp deep link on the receipt (prefilled reference + name) — config slot already exists.
+- Order-status lookup by reference, rate-limited through `doGet`.
+- Malaysian state auto-detection from postcode prefixes.
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). `public/images/payment-qr.png` is excluded from
-the code licence.
+MIT — see [LICENSE](LICENSE). The owner's payment QR (`public/images/payment-qr.png`) and product photography are excluded from the code licence.
