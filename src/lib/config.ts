@@ -10,7 +10,7 @@ export const BRAND = 'AWARIF';
 
 export const TAGLINE = 'Scents of stillness.';
 
-export const PAYEE_NAME = 'AWARIF';
+export const PAYEE_NAME = 'Ahmad Arfan bin Ayub';
 
 export const PAYMENT_METHOD = "Touch 'n Go eWallet (DuitNow QR)";
 
@@ -45,7 +45,7 @@ export const COLOUR_TOKENS = {
   muted: '#6F6860'
 } as const;
 
-export const PAYMENT_QR_ALT = `CIMB DuitNow QR code in the name of ${PAYEE_NAME}, scannable in Touch 'n Go eWallet`;
+export const PAYMENT_QR_ALT = `CIMB DuitNow QR code in the name of {PAYEE_NAME}, scannable in Touch 'n Go eWallet`;
 
 export const SELLER_WHATSAPP_NUMBER = '';
 
