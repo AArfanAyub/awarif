@@ -12,7 +12,7 @@
 
 **Scents of stillness.** · Malaysian heritage fragrance, sold calmly.
 
-[Live demo](https://awarif.pages.dev) · [Security model](SECURITY.md) · [Design system](DESIGN.md)
+[Live demo](https://awarif.pages.dev) · [Security model](SECURITY.md) · [Design system](DESIGN.md) · [ERP](google-apps-script/ERP-README.md)
 
 </div>
 
@@ -29,6 +29,22 @@ The architecture proves a point worth judging: **you can build a trustworthy, ab
 | Catalogue | Checkout | Receipt |
 | --- | --- | --- |
 | ![Catalogue with real product photos](docs/screenshots/home.png) | ![Checkout form with payment panel](docs/screenshots/checkout.png) | ![Downloadable PNG receipt](docs/screenshots/receipt.png) |
+
+## Headline feature: the built-in ERP
+
+The same Google Sheet that receives orders is also a **full ERP**, opened from a custom "AWARIF ERP" menu inside the spreadsheet. No second app, no admin server, no extra subscription:
+
+| Module | What it does |
+| --- | --- |
+| **Dashboard** | KPI cards (revenue / orders / profit / pending count), one-click **"Mark verified"** for new orders, units-sold bars per product, low-stock alerts, recent orders |
+| **Orders** | Search by reference or customer, status filters, color-coded status pipeline (`Pending verification → Verified → Shipped → Completed / Cancelled`), detail drawer with a WhatsApp follow-up link per customer |
+| **Inventory** | Auto-seeded per-product stock with +/- adjustments and restock alert thresholds |
+| **Customers** | Derived automatically from orders — order count, total spent, last order, sorted by value |
+| **Expenses** | Category/amount entry, feeds directly into profit calculations |
+| **Reports** | Monthly revenue vs expenses, per-product units and revenue, cost-of-goods and profit estimate from editable per-product cost settings |
+| **Settings** | Business name, seller WhatsApp number, per-product costs (kasturi oil, bidara oil, inhaler) |
+
+It is a ~1,800-line Google Apps Script module ([`ERP.gs`](google-apps-script/ERP.gs) + [`ERPDashboard.html`](google-apps-script/ERPDashboard.html)) served through `HtmlService` as a dialog over the sheet — GitHub-style UI, zero external dependencies, installable in two pastes. Setup: [`ERP-README.md`](google-apps-script/ERP-README.md).
 
 ## The customer flow
 
@@ -73,6 +89,7 @@ The result: a stranger who discovers the endpoint can write **garbage that gets 
 - **Zero-dependency receipt generation** — the PNG receipt is drawn with native Canvas 2D at 2× scale; no PDF or image library shipped to the customer.
 - **Accessibility as a spec, not an afterthought** — dialog semantics, `role="alert"` errors, 44×44px touch targets, WCAG AA contrast on every surface, focus-visible outlines, `prefers-reduced-motion` respected.
 - **One config file to rebrand** — brand, prices, catalogue, payee, and colour tokens live in `src/lib/config.ts`; the next seller reuses this codebase by editing one file and re-pasting the Apps Script.
+- **Built-in ERP on the same sheet** — verification workflow, stock control, CRM, expense tracking and monthly P&L reports run as an Apps Script dialog over the order ledger, so the "database" is also the back office (see [ERP-README.md](google-apps-script/ERP-README.md)).
 
 ## Testing
 
@@ -98,12 +115,14 @@ Without an endpoint configured, checkout still completes and orders queue on the
 
 **Stack:** Vite 6 · React 18 · TypeScript 5.7 (strict) · Tailwind CSS 3.4 · Vitest 2.1 · Google Apps Script · GitHub Actions · Cloudflare Pages
 
-### 1. Google Sheet (the "database")
+### 1. Google Sheet (the "database" + ERP host)
 
 1. Create a private Google Sheet → **Extensions → Apps Script** → paste [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
-2. **Deploy → New deployment → Web app** — Execute as: **Me**, access: **Anyone**.
-3. Health check: `GET /exec` must return `{"ok":true,"service":"AWARIF order log","columns":13}`.
-4. Protect the Orders tab, protect + hide the Audit tab (steps in [SECURITY.md](SECURITY.md)).
+2. Add a second script file `ERP` and an HTML file `ERPDashboard` (exact names) with the contents of [`google-apps-script/ERP.gs`](google-apps-script/ERP.gs) and [`google-apps-script/ERPDashboard.html`](google-apps-script/ERPDashboard.html) — this enables the ERP.
+3. **Deploy → New deployment → Web app** — Execute as: **Me**, access: **Anyone** (the Web App is only the order endpoint; the ERP runs inside the sheet itself).
+4. Reload the spreadsheet → the **AWARIF ERP** menu appears → *Setup / repair sheets* once, then *Open dashboard*. Details: [`ERP-README.md`](google-apps-script/ERP-README.md).
+5. Health check: `GET /exec` must return `{"ok":true,"service":"AWARIF order log","columns":13}`.
+6. Protect the Orders tab, protect + hide the Audit tab (steps in [SECURITY.md](SECURITY.md)).
 
 ### 2. Frontend
 
@@ -129,7 +148,7 @@ Without an endpoint configured, checkout still completes and orders queue on the
 
 - Payment verification is **manual by design** — the seller matches references against their CIMB/Touch 'n Go history in the private sheet. No payment API keys, no settlement risk.
 - The public endpoint can be abused at the margins (fake orders that get rejected, garbage rows that never appear); the rate limit and dedup bound the damage, they don't eliminate intent.
-- No admin dashboard — the seller works directly in the (protected, private) sheet, which is the deliberate scope for a one-person shop.
+- The ERP reads the full Orders history per dashboard load — fine at hackathon scale, would need pagination past a few thousand rows.
 - No order-status lookup for customers yet (planned: rate-limited reference lookup via `doGet`).
 
 ## Roadmap
@@ -137,6 +156,7 @@ Without an endpoint configured, checkout still completes and orders queue on the
 - WhatsApp deep link on the receipt (prefilled reference + name) — config slot already exists.
 - Order-status lookup by reference, rate-limited through `doGet`.
 - Malaysian state auto-detection from postcode prefixes.
+- Stock auto-decrement when orders are verified (ERP currently tracks stock manually).
 
 ## Licence
 
