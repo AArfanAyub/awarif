@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>AWARIF ERP</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      color: #1f2328;
+      background: #f6f8fa;
+      overflow: hidden;
+    }
+    button { font: inherit; cursor: pointer; }
+
+    .app { display: flex; height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px; flex-shrink: 0;
+      background: #ffffff; border-right: 1px solid #e5e7eb;
+      display: flex; flex-direction: column;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 16px 16px 14px; border-bottom: 1px solid #e5e7eb;
+    }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: #1f2328; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 12px; letter-spacing: 0.5px;
+    }
+    .brand-name { font-weight: 600; font-size: 14px; }
+    .brand-sub { font-size: 11px; color: #656d76; }
+    .nav { padding: 8px; flex: 1; overflow-y: auto; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; text-align: left;
+      padding: 7px 10px; border: 0; background: none; border-radius: 6px;
+      color: #1f2328; font-size: 13px; margin-bottom: 2px;
+    }
+    .nav-item:hover { background: #f3f4f6; }
+    .nav-item.active { background: #eef1f4; font-weight: 600; }
+    .nav-item svg { flex-shrink: 0; stroke: #57606a; }
+    .nav-item.active svg { stroke: #1f2328; }
+    .nav-badge {
+      margin-left: auto; background: #d97706; color: #fff;
+      font-size: 11px; font-weight: 600; border-radius: 10px;
+      min-width: 18px; height: 18px; padding: 0 5px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-badge:empty { display: none; }
+    .sidebar-foot { padding: 12px 16px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #656d76; }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      height: 52px; flex-shrink: 0;
+      background: #ffffff; border-bottom: 1px solid #e5e7eb;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+    }
+    .topbar-title { font-size: 15px; font-weight: 600; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; padding: 3px 10px; border-radius: 999px;
+      border: 1px solid #e5e7eb; background: #f6f8fa; color: #656d76;
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #1a7f37; }
+    .pill.syncing .dot { background: #d97706; }
+    .pill.error .dot { background: #cf222e; }
+    .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-title { font-size: 16px; font-weight: 600; }
+    .section-sub { font-size: 12px; color: #656d76; margin-top: 2px; }
+
+    /* Cards */
+    .card {
+      background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .card-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #1f2328; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .kpi {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;
+    }
+    .kpi-label { font-size: 12px; color: #656d76; margin-bottom: 6px; }
+    .kpi-value { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+    .kpi-sub { font-size: 11px; color: #656d76; margin-top: 4px; }
+    .kpi-value.warn { color: #d97706; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.4px; color: #656d76;
+      padding: 8px 10px; border-bottom: 1px solid #e5e7eb; white-space: nowrap;
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover { background: #f6f8fa; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: #656d76; font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+    /* Status pills */
+    .status {
+      display: inline-block; font-size: 11px; font-weight: 500;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .status-pending { background: #fff8e1; color: #9a6700; border-color: #eac54f; }
+    .status-verified { background: #ddf4ff; color: #0969da; border-color: #54aeff; }
+    .status-shipped { background: #fbefff; color: #8250df; border-color: #c297ff; }
+    .status-completed { background: #dafbe1; color: #1a7f37; border-color: #4ac26b; }
+    .status-cancelled { background: #f6f8fa; color: #656d76; border-color: #d0d7de; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      border: 1px solid #d0d7de; background: #f6f8fa; color: #1f2328;
+    }
+    .btn:hover { background: #f3f4f6; }
+    .btn-primary { background: #1f883d; border-color: #1f883d; color: #fff; }
+    .btn-primary:hover { background: #1a7f37; }
+    .btn-sm { padding: 3px 8px; font-size: 11px; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+
+    /* Bars */
+    .bar-row { display: flex; align-items: center; margin-bottom: 8px; gap: 10px; }
+    .bar-label { width: 200px; flex-shrink: 0; font-size: 12px; color: #1f2328; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; background: #f0f1f3; border-radius: 4px; height: 14px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #57606a; border-radius: 4px; min-width: 2px; }
+    .bar-fill.top { background: #1f883d; }
+    .bar-value { width: 36px; flex-shrink: 0; font-size: 12px; font-variant-numeric: tabular-nums; color: #656d76; }
+
+    /* Low stock */
+    .alert-list .alert-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 0; border-bottom: 1px solid #f0f1f3; font-size: 13px;
+    }
+    .alert-item:last-child { border-bottom: 0; }
+    .alert-qty { color: #cf222e; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* Orders controls */
+    .controls { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; }
+    .input, select.input {
+      padding: 6px 10px; border: 1px solid #d0d7de; border-radius: 6px;
+      font-size: 13px; background: #fff; color: #1f2328; outline: none;
+    }
+    .input:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,0.1); }
+    .search { width: 280px; }
+    select.input { width: 200px; }
+
+    /* Drawer */
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(31,35,40,0.35);
+      display: none; z-index: 40;
+    }
+    .drawer-overlay.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: -480px; width: 460px; max-width: 92vw;
+      height: 100vh; background: #fff; border-left: 1px solid #e5e7eb;
+      z-index: 50; transition: right 0.2s ease; display: flex; flex-direction: column;
+    }
+    .drawer.open { right: 0; }
+    .drawer-head {
+      padding: 14px 20px; border-bottom: 1px solid #e5e7eb;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .drawer-head .title { font-weight: 600; font-size: 14px; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .drawer-close {
+      border: 0; background: none; font-size: 18px; color: #656d76;
+      line-height: 1; padding: 4px;
+    }
+    .detail-row { display: flex; margin-bottom: 10px; font-size: 13px; }
+    .detail-key { width: 130px; flex-shrink: 0; color: #656d76; }
+    .detail-val { flex: 1; word-break: break-word; }
+    .drawer-block { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+    .status-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; }
+    .form-field label { display: block; font-size: 11px; color: #656d76; margin-bottom: 4px; font-weight: 500; }
+    .form-field .input { width: 100%; }
+    .stock-btns { display: inline-flex; gap: 4px; }
+
+    .empty { padding: 24px; text-align: center; color: #656d76; font-size: 13px; }
+
+    /* Toast */
+    #toast-wrap {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 100; display: flex; flex-direction: column; gap: 8px; align-items: center;
+    }
+    .toast {
+      background: #1f2328; color: #fff; font-size: 12px;
+      padding: 8px 14px; border-radius: 6px;
+      opacity: 0; transition: opacity 0.15s;
+      max-width: 480px;
+    }
+    .toast.show { opacity: 1; }
+    .toast.error { background: #cf222e; }
+
+    /* Report */
+    .report-bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid #e5e7eb; margin-top: 8px; }
+    .report-bar .seg-revenue { background: #1f883d; }
+    .report-bar .seg-expenses { background: #cf222e; }
+    .legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: #656d76; }
+    .legend span::before {
+      content: ""; display: inline-block; width: 10px; height: 10px;
+      border-radius: 3px; margin-right: 6px; vertical-align: -1px;
+    }
+    .legend .lg-rev::before { background: #1f883d; }
+    .legend .lg-exp::before { background: #cf222e; }
+
+    .inline-note { font-size: 11px; color: #656d76; margin-top: 8px; }
+    a { color: #0969da; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AW</div>
+        <div>
+          <div class="brand-name" id="brand-name">AWARIF</div>
+          <div class="brand-sub">ERP</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-section="dashboard">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+          Dashboard <span class="nav-badge" id="nav-badge-pending"></span>
+        </button>
+        <button class="nav-item" data-section="orders">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><path d="M3 3h10l1 3-6 8L2 6l1-3z"/><path d="M2 6h12"/></svg>
+          Orders
+        </button>
+        <button class="nav-item" data-section="inventory">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><path d="M8 1l6 3v8l-6 3-6-3V4l6-3z"/><path d="M2 4l6 3 6-3M8 7v8"/></svg>
+          Inventory
+        </button>
+        <button class="nav-item" data-section="customers">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c.5-3 2.5-4.5 4.5-4.5S10.5 11 11 14"/><path d="M10.5 3.5a2.5 2.5 0 010 4M12 9.7c1.5.6 2.3 2 2.5 4.3"/></svg>
+          Customers
+        </button>
+        <button class="nav-item" data-section="expenses">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><circle cx="8" cy="8" r="2.5"/><path d="M4 6v.01M12 10v.01"/></svg>
+          Expenses
+        </button>
+        <button class="nav-item" data-section="reports">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><path d="M2.5 13.5v-5M6.5 13.5v-9M10.5 13.5v-6M14.5 13.5h-13"/></svg>
+          Reports
+        </button>
+        <button class="nav-item" data-section="settings">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>
+          Settings
+        </button>
+      </nav>
+      <div class="sidebar-foot" id="synced-at"></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-right">
+          <span class="pill" id="sync-pill"><span class="dot"></span><span id="sync-text">synced</span></span>
+        </div>
+      </header>
+
+      <div class="content">
+
+        <!-- ============ Dashboard ============ -->
+        <section class="section active" id="section-dashboard">
+          <div class="kpi-row" id="kpi-row"></div>
+          <div class="card">
+            <div class="card-title">Pending verification</div>
+            <div id="pending-wrap"></div>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+            <div class="card">
+              <div class="card-title">Units sold per product (all time)</div>
+              <div id="units-bars"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Low stock</div>
+              <div class="alert-list" id="low-stock"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Recent orders</div>
+            <div id="recent-orders"></div>
+          </div>
+        </section>
+
+        <!-- ============ Orders ============ -->
+        <section class="section" id="section-orders">
+          <div class="controls">
+            <input class="input search" id="order-search" placeholder="Search reference or name">
+            <select class="input" id="order-status-filter">
+              <option value="">All statuses</option>
+              <option>Pending verification</option>
+              <option>Verified</option>
+              <option>Shipped</option>
+              <option>Completed</option>
+              <option>Cancelled</option>
+            </select>
+            <button class="btn" id="orders-refresh">Refresh</button>
+          </div>
+          <div class="card">
+            <div id="orders-table"></div>
+          </div>
+        </section>
+
+        <!-- ============ Inventory ============ -->
+        <section class="section" id="section-inventory">
+          <div class="card">
+            <div class="card-title">Inventory</div>
+            <div id="inventory-table"></div>
+            <div class="inline-note">Stock changes are logged in the Notes column. Rows are highlighted red when stock is at or below the restock alert threshold.</div>
+          </div>
+        </section>
+
+        <!-- ============ Customers ============ -->
+        <section class="section" id="section-customers">
+          <div class="card">
+            <div class="card-title">Customers (sorted by total spent)</div>
+            <div id="customers-table"></div>
+          </div>
+        </section>
+
+        <!-- ============ Expenses ============ -->
+        <section class="section" id="section-expenses">
+          <div class="card">
+            <div class="card-title">Add expense</div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Date</label>
+                <input class="input" type="date" id="exp-date">
+              </div>
+              <div class="form-field">
+                <label>Category</label>
+                <input class="input" id="exp-category" placeholder="Packaging, postage, stock...">
+              </div>
+              <div class="form-field">
+                <label>Description</label>
+                <input class="input" id="exp-desc" placeholder="Optional">
+              </div>
+              <div class="form-field">
+                <label>Amount (MYR)</label>
+                <input class="input" id="exp-amount" type="number" min="0.01" step="0.01" placeholder="0.00">
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary" id="exp-add">Add expense</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Expenses <span class="muted" id="exp-30d"></span></div>
+            <div id="expenses-table"></div>
+          </div>
+        </section>
+
+        <!-- ============ Reports ============ -->
+        <section class="section" id="section-reports">
+          <div class="controls">
+            <input class="input" type="month" id="report-month">
+            <button class="btn btn-primary" id="report-load">Load report</button>
+          </div>
+          <div id="report-summary"></div>
+          <div class="card">
+            <div class="card-title">Revenue vs expenses</div>
+            <div class="report-bar" id="report-bar"></div>
+            <div class="legend"><span class="lg-rev">Revenue</span><span class="lg-exp">Expenses</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Per-product breakdown</div>
+            <div id="report-products"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Expenses this month</div>
+            <div id="report-expenses"></div>
+          </div>
+        </section>
+
+        <!-- ============ Settings ============ -->
+        <section class="section" id="section-settings">
+          <div class="card">
+            <div class="card-title">Business settings</div>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+              <div class="form-field">
+                <label>Business name</label>
+                <input class="input" id="set-business">
+              </div>
+              <div class="form-field">
+                <label>Seller WhatsApp number (with country code, e.g. 60123456789)</label>
+                <input class="input" id="set-wa" placeholder="60123456789">
+              </div>
+              <div class="form-field">
+                <label>Cost-to-make per oil (MYR)</label>
+                <input class="input" id="set-cost-oil" type="number" min="0" step="0.5">
+              </div>
+              <div class="form-field">
+                <label>Cost per inhaler (MYR)</label>
+                <input class="input" id="set-cost-inhaler" type="number" min="0" step="0.5">
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary" id="set-save">Save settings</button>
+            </div>
+            <div class="inline-note">The WhatsApp number enables the follow-up link in the order drawer. Profit estimates use the cost fields.</div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Order detail drawer -->
+  <div class="drawer-overlay" id="drawer-overlay"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-head">
+      <span class="title" id="drawer-title">Order</span>
+      <button class="drawer-close" id="drawer-close">&times;</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </div>
+
+  <div id="toast-wrap"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var state = {
+      dashboard: null,
+      orders: [],
+      settings: {},
+      whatsappConfigured: false,
+      currentOrder: null
+    };
+
+    /* ------------------------------------------------------------- utils */
+
+    function $(id) { return document.getElementById(id); }
+
+    function fmtMYR(n) {
+      return 'RM ' + (Number(n) || 0).toFixed(2);
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '-';
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      var pad = function (x) { return ('0' + x).slice(-2); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function statusClass(status) {
+      var map = {
+        'Pending verification': 'status-pending',
+        'Verified': 'status-verified',
+        'Shipped': 'status-shipped',
+        'Completed': 'status-completed',
+        'Cancelled': 'status-cancelled'
+      };
+      return map[status] || 'status-cancelled';
+    }
+
+    var toastTimer = null;
+    function toast(msg, isError) {
+      var wrap = $('toast-wrap');
+      var el = document.createElement('div');
+      el.className = 'toast' + (isError ? ' error' : '');
+      el.textContent = msg;
+      wrap.appendChild(el);
+      requestAnimationFrame(function () { el.classList.add('show'); });
+      setTimeout(function () {
+        el.classList.remove('show');
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+      }, isError ? 5000 : 2200);
+    }
+
+    function setSync(mode) {
+      var pill = $('sync-pill');
+      pill.className = 'pill' + (mode === 'syncing' ? ' syncing' : mode === 'error' ? ' error' : '');
+      $('sync-text').textContent = mode === 'syncing' ? 'syncing' : mode === 'error' ? 'sync failed' : 'synced';
+    }
+
+    // Calls a server function via google.script.run with toasts and sync pill.
+    function call(fn, args, onDone, quiet) {
+      setSync('syncing');
+      var runner = google.script.run
+        .withSuccessHandler(function (res) {
+          setSync('ok');
+          if (!res || res.ok !== true) {
+            if (!quiet) toast((res && res.error) ? res.error : 'Server error', true);
+            if (onDone) onDone(res || { ok: false });
+            return;
+          }
+          if (!quiet) toast('Done');
+          if (onDone) onDone(res);
+        })
+        .withFailureHandler(function (err) {
+          setSync('error');
+          if (!quiet) toast(String(err && err.message ? err.message : err), true);
+          if (onDone) onDone({ ok: false, error: String(err) });
+        });
+      if (args && args.length) {
+        runner[fn].apply(runner, args);
+      } else {
+        runner[fn]();
+      }
+    }
+
+    /* ------------------------------------------------------------ drawer */
+
+    function openDrawer() {
+      $('drawer').classList.add('open');
+      $('drawer-overlay').classList.add('open');
+    }
+    function closeDrawer() {
+      $('drawer').classList.remove('open');
+      $('drawer-overlay').classList.remove('open');
+    }
+
+    function normalizeMYPrefix(phone) {
+      var digits = String(phone || '').replace(/\D/g, '');
+      if (digits.indexOf('60') === 0 && digits.length >= 10) return digits;
+      if (digits.indexOf('0') === 0) return '6' + digits;
+      return '';
+    }
+
+    function waLink(phone) {
+      if (!state.whatsappConfigured) return null;
+      var seller = String(state.settings['Seller WhatsApp number'] || '').replace(/\D/g, '');
+      var cust = normalizeMYPrefix(phone);
+      if (!seller || !cust) return null;
+      var text = 'Hello, this is AWARIF regarding your order ' + (state.currentOrder ? state.currentOrder.reference : '') + '.';
+      return 'https://wa.me/' + seller + '?text=' + encodeURIComponent(text);
+    }
+
+    function showOrderDetail(order) {
+      state.currentOrder = order;
+      $('drawer-title').textContent = order.reference;
+      var rows = [
+        ['Reference', '<span class="mono">' + esc(order.reference) + '</span>'],
+        ['Date', fmtDate(order.timestamp)],
+        ['Name', esc(order.name)],
+        ['Phone', esc(order.phone)],
+        ['Email', esc(order.email)],
+        ['Shipping', esc(order.shippingRegion) + ' (' + fmtMYR(order.shippingCost) + ')'],
+        ['Address', esc(order.address) || '<span class="muted">none</span>'],
+        ['Items', esc(order.items)],
+        ['Total units', String(order.totalUnits)],
+        ['Total', fmtMYR(order.total)],
+        ['Payment', esc(order.paymentMethod)],
+        ['Status', '<span class="status ' + statusClass(order.status) + '">' + esc(order.status) + '</span>']
+      ];
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        html += '<div class="detail-row"><div class="detail-key">' + rows[i][0] + '</div><div class="detail-val">' + rows[i][1] + '</div></div>';
+      }
+
+      html += '<div class="drawer-block"><div class="card-title">Change status</div><div class="status-btns">';
+      var statuses = ['Pending verification', 'Verified', 'Shipped', 'Completed', 'Cancelled'];
+      for (var s = 0; s < statuses.length; s++) {
+        var st = statuses[s];
+        if (st === order.status) {
+          html += '<button class="btn btn-sm" disabled>' + esc(st) + '</button>';
+        } else {
+          html += '<button class="btn btn-sm" data-status="' + esc(st) + '">' + esc(st) + '</button>';
+        }
+      }
+      html += '</div></div>';
+
+      var link = waLink(order.phone);
+      html += '<div class="drawer-block"><div class="card-title">Follow up</div>';
+      if (link) {
+        html += '<a class="btn" href="' + link + '" target="_blank">Open WhatsApp chat</a>';
+      } else {
+        html += '<span class="muted">Set the seller WhatsApp number in Settings to enable follow-up links.</span>';
+      }
+      html += '</div>';
+
+      $('drawer-body').innerHTML = html;
+
+      var btns = $('drawer-body').querySelectorAll('button[data-status]');
+      for (var b = 0; b < btns.length; b++) {
+        btns[b].addEventListener('click', function () {
+          var newStatus = this.getAttribute('data-status');
+          var ref = state.currentOrder.reference;
+          var btn = this;
+          btn.disabled = true;
+          call('setOrderStatus', [ref, newStatus], function (res) {
+            if (res && res.ok) {
+              toast('Order ' + ref + ' marked ' + newStatus);
+              state.currentOrder.status = newStatus;
+              showOrderDetail(state.currentOrder);
+              loadOrders();
+              loadDashboard(true);
+            } else {
+              btn.disabled = false;
+            }
+          }, true);
+        });
+      }
+      openDrawer();
+    }
+
+    /* --------------------------------------------------------- dashboard */
+
+    function renderKpis(d) {
+      var k = d.kpis;
+      var cards = [
+        { label: 'Revenue (30 days)', value: fmtMYR(k.revenue30d), sub: 'Today: ' + fmtMYR(k.revenueToday) + ' / 7 days: ' + fmtMYR(k.revenue7d) },
+        { label: 'Orders (30 days)', value: String(k.orders30d), sub: 'Excludes cancelled orders' },
+        { label: 'Pending verification', value: String(k.pendingCount), warn: k.pendingCount > 0, sub: 'Awaiting manual payment check' },
+        { label: 'Profit estimate (30 days)', value: fmtMYR(k.profit30d), sub: 'Revenue minus shipping, cost-to-make and expenses' }
+      ];
+      var html = '';
+      for (var i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        html += '<div class="kpi"><div class="kpi-label">' + esc(c.label) + '</div>' +
+          '<div class="kpi-value' + (c.warn ? ' warn' : '') + '">' + esc(c.value) + '</div>' +
+          '<div class="kpi-sub">' + esc(c.sub) + '</div></div>';
+      }
+      $('kpi-row').innerHTML = html;
+    }
+
+    function renderPending(d) {
+      var list = d.pendingVerification || [];
+      if (!list.length) {
+        $('pending-wrap').innerHTML = '<div class="empty">No orders waiting for verification.</div>';
+        return;
+      }
+      var html = '<table><thead><tr><th>Date</th><th>Reference</th><th>Customer</th><th class="num">Units</th><th class="num">Total</th><th></th></tr></thead><tbody>';
+      for (var i = 0; i < list.length; i++) {
+        var o = list[i];
+        html += '<tr><td class="muted">' + fmtDate(o.timestamp) + '</td>' +
+          '<td class="mono">' + esc(o.reference) + '</td>' +
+          '<td>' + esc(o.name) + '</td>' +
+          '<td class="num">' + o.totalUnits + '</td>' +
+          '<td class="num">' + fmtMYR(o.total) + '</td>' +
+          '<td class="num"><button class="btn btn-sm btn-primary" data-verify="' + esc(o.reference) + '">Mark verified</button></td></tr>';
+      }
+      html += '</tbody></table>';
+      $('pending-wrap').innerHTML = html;
+      var btns = $('pending-wrap').querySelectorAll('button[data-verify]');
+      for (var b = 0; b < btns.length; b++) {
+        btns[b].addEventListener('click', function () {
+          var ref = this.getAttribute('data-verify');
+          this.disabled = true;
+          call('setOrderStatus', [ref, 'Verified'], function (res) {
+            if (res && res.ok) {
+              toast('Order ' + ref + ' marked Verified');
+              loadDashboard(true);
+              loadOrders();
+            } else {
+              this.disabled = false;
+            }
+          }.bind(this), true);
+        });
+      }
+    }
+
+    function renderUnitsBars(d) {
+      var list = d.unitsSoldPerProduct || [];
+      if (!list.length) {
+        $('units-bars').innerHTML = '<div class="empty">No sales recorded yet.</div>';
+        return;
+      }
+      var max = list[0].units || 1;
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        var pct = Math.round((p.units / max) * 100);
+        html += '<div class="bar-row">' +
+          '<div class="bar-label" title="' + esc(p.product) + '">' + esc(p.product) + '</div>' +
+          '<div class="bar-track"><div class="bar-fill' + (i === 0 ? ' top' : '') + '" style="width:' + pct + '%"></div></div>' +
+          '<div class="bar-value">' + p.units + '</div></div>';
+      }
+      $('units-bars').innerHTML = html;
+    }
+
+    function renderLowStock(d) {
+      var list = d.lowStock || [];
+      if (!list.length) {
+        $('low-stock').innerHTML = '<div class="empty">All stock levels are above their alert thresholds.</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        html += '<div class="alert-item"><div>' + esc(p.product) + ' <span class="muted mono">(' + esc(p.sku) + ')</span></div>' +
+          '<div class="alert-qty">' + p.stock + ' left / alert at ' + p.alertAt + '</div></div>';
+      }
+      $('low-stock').innerHTML = html;
+    }
+
+    function ordersTableHtml(orders) {
+      if (!orders.length) return '<div class="empty">No orders match the current filter.</div>';
+      var html = '<table><thead><tr><th>Date</th><th>Reference</th><th>Customer</th><th>Items</th><th class="num">Units</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>';
+      for (var i = 0; i < orders.length; i++) {
+        var o = orders[i];
+        html += '<tr class="clickable" data-idx="' + i + '">' +
+          '<td class="muted">' + fmtDate(o.timestamp) + '</td>' +
+          '<td class="mono">' + esc(o.reference) + '</td>' +
+          '<td>' + esc(o.name) + '</td>' +
+          '<td class="muted" style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(o.items) + '</td>' +
+          '<td class="num">' + o.totalUnits + '</td>' +
+          '<td class="num">' + fmtMYR(o.total) + '</td>' +
+          '<td><span class="status ' + statusClass(o.status) + '">' + esc(o.status) + '</span></td></tr>';
+      }
+      html += '</tbody></table>';
+      return html;
+    }
+
+    function renderRecentOrders(d) {
+      $('recent-orders').innerHTML = ordersTableHtml(d.recentOrders || []);
+      bindOrderRows($('recent-orders'), d.recentOrders || []);
+    }
+
+    function bindOrderRows(container, orders) {
+      var rows = container.querySelectorAll('tr[data-idx]');
+      for (var i = 0; i < rows.length; i++) {
+        rows[i].addEventListener('click', (function (idx) {
+          return function () { showOrderDetail(orders[idx]); };
+        })(i));
+      }
+    }
+
+    function renderDashboard(d) {
+      state.dashboard = d;
+      if (d.businessName) {
+        $('brand-name').textContent = d.businessName;
+      }
+      state.whatsappConfigured = !!d.whatsappConfigured;
+      $('nav-badge-pending').textContent = d.kpis.pendingCount > 0 ? String(d.kpis.pendingCount) : '';
+      $('synced-at').textContent = 'Updated ' + fmtDate(d.generatedAt);
+      renderKpis(d);
+      renderPending(d);
+      renderUnitsBars(d);
+      renderLowStock(d);
+      renderRecentOrders(d);
+    }
+
+    function loadDashboard(quiet) {
+      call('getDashboardData', [], function (res) {
+        if (res && res.ok) renderDashboard(res);
+      }, quiet);
+    }
+
+    /* ------------------------------------------------------------ orders */
+
+    function loadOrders() {
+      var search = $('order-search').value.trim();
+      var status = $('order-status-filter').value;
+      call('getOrders', [{ search: search, status: status }], function (res) {
+        if (res && res.ok) {
+          state.orders = res.orders || [];
+          $('orders-table').innerHTML = ordersTableHtml(state.orders);
+          bindOrderRows($('orders-table'), state.orders);
+        }
+      }, true);
+    }
+
+    /* --------------------------------------------------------- inventory */
+
+    function renderInventory(list) {
+      if (!list || !list.length) {
+        $('inventory-table').innerHTML = '<div class="empty">Inventory is empty. Use the menu: AWARIF ERP > Setup / repair sheets.</div>';
+        return;
+      }
+      var html = '<table><thead><tr><th>SKU / Slug</th><th>Product</th><th class="num">Unit price</th><th class="num">Stock</th><th class="num">Alert at</th><th>Notes</th><th>Adjust</th></tr></thead><tbody>';
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        var low = p.stock <= p.alertAt;
+        html += '<tr' + (low ? ' style="background:#fff5f5;"' : '') + '>' +
+          '<td class="mono muted">' + esc(p.sku) + '</td>' +
+          '<td>' + esc(p.product) + (low ? ' <span class="status status-pending">Restock</span>' : '') + '</td>' +
+          '<td class="num">' + fmtMYR(p.price) + '</td>' +
+          '<td class="num"' + (low ? ' style="color:#cf222e; font-weight:600;"' : '') + '>' + p.stock + '</td>' +
+          '<td class="num muted">' + p.alertAt + '</td>' +
+          '<td class="muted" style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(p.notes) + '</td>' +
+          '<td><span class="stock-btns">' +
+          '<button class="btn btn-sm" data-sku="' + esc(p.sku) + '" data-dir="1">+ Add</button>' +
+          '<button class="btn btn-sm" data-sku="' + esc(p.sku) + '" data-dir="-1">- Reduce</button>' +
+          '</span></td></tr>';
+      }
+      html += '</tbody></table>';
+      $('inventory-table').innerHTML = html;
+      var btns = $('inventory-table').querySelectorAll('button[data-sku]');
+      for (var b = 0; b < btns.length; b++) {
+        btns[b].addEventListener('click', function () {
+          var sku = this.getAttribute('data-sku');
+          var dir = Number(this.getAttribute('data-dir'));
+          var raw = window.prompt((dir > 0 ? 'Add' : 'Reduce') + ' stock for ' + sku + '. Enter quantity:', '1');
+          if (raw === null) return;
+          var qty = parseInt(raw, 10);
+          if (!qty || qty < 1) { toast('Enter a positive whole number.', true); return; }
+          var delta = dir * qty;
+          call('adjustStock', [sku, delta, 'Manual adjust ' + (delta > 0 ? '+' : '') + delta], function (res) {
+            if (res && res.ok) {
+              toast('Stock for ' + sku + ' is now ' + res.stock);
+              loadInventory();
+            }
+          }, true);
+        });
+      }
+    }
+
+    function loadInventory() {
+      call('getDashboardData', [], function (res) {
+        if (res && res.ok) renderInventory(res.inventory);
+      }, true);
+    }
+
+    /* --------------------------------------------------------- customers */
+
+    function renderCustomers(list) {
+      if (!list || !list.length) {
+        $('customers-table').innerHTML = '<div class="empty">No customers yet.</div>';
+        return;
+      }
+      var html = '<table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th class="num">Orders</th><th class="num">Total spent</th><th>Last order</th></tr></thead><tbody>';
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        html += '<tr><td>' + esc(c.name) + '</td><td class="mono">' + esc(c.phone) + '</td>' +
+          '<td class="muted">' + esc(c.email) + '</td>' +
+          '<td class="num">' + c.ordersCount + '</td>' +
+          '<td class="num">' + fmtMYR(c.totalSpent) + '</td>' +
+          '<td class="muted">' + fmtDate(c.lastOrder) + '</td></tr>';
+      }
+      html += '</tbody></table>';
+      $('customers-table').innerHTML = html;
+    }
+
+    function loadCustomers() {
+      call('getCustomers', [], function (res) {
+        if (res && res.ok) renderCustomers(res.customers);
+      }, true);
+    }
+
+    /* ---------------------------------------------------------- expenses */
+
+    function renderExpenses(list, total30) {
+      $('exp-30d').textContent = total30 != null ? '(last 30 days: ' + fmtMYR(total30) + ')' : '';
+      if (!list || !list.length) {
+        $('expenses-table').innerHTML = '<div class="empty">No expenses recorded.</div>';
+        return;
+      }
+      var html = '<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>';
+      for (var i = 0; i < list.length; i++) {
+        var e = list[i];
+        html += '<tr><td class="muted">' + fmtDate(e.date) + '</td><td>' + esc(e.category) + '</td>' +
+          '<td class="muted">' + esc(e.description) + '</td><td class="num">' + fmtMYR(e.amount) + '</td></tr>';
+      }
+      html += '</tbody></table>';
+      $('expenses-table').innerHTML = html;
+    }
+
+    function loadExpenses() {
+      call('getDashboardData', [], function (res) {
+        if (res && res.ok) {
+          renderExpenses(res.expenses, res.kpis ? res.kpis.expenses30d : null);
+        }
+      }, true);
+    }
+
+    /* ----------------------------------------------------------- reports */
+
+    function renderReport(r) {
+      var cards = [
+        { label: 'Revenue', value: fmtMYR(r.revenue) },
+        { label: 'Orders', value: String(r.orderCount) },
+        { label: 'Units sold', value: String(r.units) },
+        { label: 'Expenses', value: fmtMYR(r.expenses) },
+        { label: 'Cost of goods', value: fmtMYR(r.cogs) },
+        { label: 'Profit estimate', value: fmtMYR(r.profit) }
+      ];
+      var html = '<div class="kpi-row" style="grid-template-columns: repeat(6, 1fr);">';
+      for (var i = 0; i < cards.length; i++) {
+        html += '<div class="kpi"><div class="kpi-label">' + esc(cards[i].label) + '</div>' +
+          '<div class="kpi-value" style="font-size:18px;">' + esc(cards[i].value) + '</div></div>';
+      }
+      html += '</div>';
+      $('report-summary').innerHTML = html;
+
+      var rev = Math.max(r.revenue, 0.001), exp = Math.max(r.expenses, 0.001);
+      var total = rev + exp;
+      $('report-bar').innerHTML =
+        '<div class="seg-revenue" style="width:' + ((rev / total) * 100).toFixed(1) + '%"></div>' +
+        '<div class="seg-expenses" style="width:' + ((exp / total) * 100).toFixed(1) + '%"></div>';
+
+      var prod = r.perProduct || [];
+      if (!prod.length) {
+        $('report-products').innerHTML = '<div class="empty">No product sales in ' + esc(r.month) + '.</div>';
+      } else {
+        var ph = '<table><thead><tr><th>Product</th><th class="num">Units</th><th class="num">Unit price</th><th class="num">Product revenue</th></tr></thead><tbody>';
+        for (var p = 0; p < prod.length; p++) {
+          ph += '<tr><td>' + esc(prod[p].product) + '</td><td class="num">' + prod[p].units + '</td>' +
+            '<td class="num">' + fmtMYR(prod[p].price) + '</td><td class="num">' + fmtMYR(prod[p].revenue) + '</td></tr>';
+        }
+        ph += '</tbody></table>';
+        $('report-products').innerHTML = ph;
+      }
+
+      var rows = r.expenseRows || [];
+      if (!rows.length) {
+        $('report-expenses').innerHTML = '<div class="empty">No expenses in ' + esc(r.month) + '.</div>';
+      } else {
+        var eh = '<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>';
+        for (var e = 0; e < rows.length; e++) {
+          eh += '<tr><td class="muted">' + fmtDate(rows[e].date) + '</td><td>' + esc(rows[e].category) + '</td>' +
+            '<td class="muted">' + esc(rows[e].description) + '</td><td class="num">' + fmtMYR(rows[e].amount) + '</td></tr>';
+        }
+        eh += '</tbody></table>';
+        $('report-expenses').innerHTML = eh;
+      }
+    }
+
+    function loadReport() {
+      var m = $('report-month').value;
+      if (!m) {
+        var n = new Date();
+        m = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2);
+        $('report-month').value = m;
+      }
+      call('getReport', [m], function (res) {
+        if (res && res.ok) renderReport(res);
+      }, true);
+    }
+
+    /* ---------------------------------------------------------- settings */
+
+    function renderSettings(s) {
+      state.settings = s || {};
+      $('set-business').value = s['Business name'] || '';
+      $('set-wa').value = s['Seller WhatsApp number'] || '';
+      $('set-cost-oil').value = s['Cost-to-make per oil (MYR)'] || '';
+      $('set-cost-inhaler').value = s['Cost per inhaler (MYR)'] || '';
+    }
+
+    function loadSettings() {
+      call('getSettings', [], function (res) {
+        if (res && res.ok) {
+          renderSettings(res.settings);
+          state.whatsappConfigured = String(res.settings['Seller WhatsApp number'] || '').replace(/\D/g, '').length > 0;
+        }
+      }, true);
+    }
+
+    function saveSettings() {
+      var payload = {
+        'Business name': $('set-business').value.trim() || 'AWARIF',
+        'Seller WhatsApp number': $('set-wa').value.trim(),
+        'Cost-to-make per oil (MYR)': $('set-cost-oil').value,
+        'Cost per inhaler (MYR)': $('set-cost-inhaler').value
+      };
+      call('saveSettings', [payload], function (res) {
+        if (res && res.ok) {
+          renderSettings(res.settings);
+          state.whatsappConfigured = String(res.settings['Seller WhatsApp number'] || '').replace(/\D/g, '').length > 0;
+        }
+      }, true);
+    }
+
+    /* ---------------------------------------------------------- sections */
+
+    var sectionTitles = {
+      dashboard: 'Dashboard', orders: 'Orders', inventory: 'Inventory',
+      customers: 'Customers', expenses: 'Expenses', reports: 'Reports', settings: 'Settings'
+    };
+
+    function showSection(name) {
+      var sections = document.querySelectorAll('.section');
+      for (var i = 0; i < sections.length; i++) {
+        sections[i].classList.toggle('active', sections[i].id === 'section-' + name);
+      }
+      var items = document.querySelectorAll('.nav-item');
+      for (var j = 0; j < items.length; j++) {
+        items[j].classList.toggle('active', items[j].getAttribute('data-section') === name);
+      }
+      $('topbar-title').textContent = sectionTitles[name] || name;
+      if (name === 'orders') loadOrders();
+      else if (name === 'inventory') loadInventory();
+      else if (name === 'customers') loadCustomers();
+      else if (name === 'expenses') loadExpenses();
+      else if (name === 'reports') loadReport();
+      else if (name === 'settings') loadSettings();
+    }
+
+    /* --------------------------------------------------------------- init */
+
+    function init() {
+      var items = document.querySelectorAll('.nav-item');
+      for (var i = 0; i < items.length; i++) {
+        items[i].addEventListener('click', function () {
+          showSection(this.getAttribute('data-section'));
+        });
+      }
+      $('drawer-close').addEventListener('click', closeDrawer);
+      $('drawer-overlay').addEventListener('click', closeDrawer);
+      $('orders-refresh').addEventListener('click', loadOrders);
+      $('order-search').addEventListener('input', loadOrders);
+      $('order-status-filter').addEventListener('change', loadOrders);
+      $('exp-add').addEventListener('click', function () {
+        var amount = parseFloat($('exp-amount').value);
+        if (!amount || amount <= 0) { toast('Enter a positive amount.', true); return; }
+        var payload = {
+          date: $('exp-date').value || null,
+          category: $('exp-category').value.trim() || 'General',
+          description: $('exp-desc').value.trim(),
+          amount: amount
+        };
+        call('addExpense', [payload], function (res) {
+          if (res && res.ok) {
+            $('exp-amount').value = '';
+            $('exp-desc').value = '';
+            $('exp-category').value = '';
+            loadExpenses();
+          }
+        }, true);
+      });
+      $('report-load').addEventListener('click', loadReport);
+      $('report-month').addEventListener('change', loadReport);
+      $('set-save').addEventListener('click', saveSettings);
+
+      var now = new Date();
+      $('report-month').value = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2);
+      var pad = function (x) { return ('0' + x).slice(-2); };
+      $('exp-date').value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+
+      loadDashboard(false);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
+</body>
+</html>
