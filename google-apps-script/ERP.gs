@@ -86,10 +86,8 @@ function erpRecalculate() {
     ERP.getDashboardData();
     return true;
   });
-  SpreadsheetApp.getUi().toast(
-    result.ok ? 'Reports recalculated.' : 'Recalculate failed: ' + result.error,
-    'AWARIF ERP',
-    5
+  ERP.uiToast(
+    result.ok ? 'Reports recalculated.' : 'Recalculate failed: ' + result.error
   );
 }
 
@@ -98,10 +96,8 @@ function erpSetupSheets() {
     ERP.ensureSetup();
     return true;
   });
-  SpreadsheetApp.getUi().toast(
-    result.ok ? 'Sheets are set up.' : 'Setup failed: ' + result.error,
-    'AWARIF ERP',
-    5
+  ERP.uiToast(
+    result.ok ? 'Sheets are set up.' : 'Setup failed: ' + result.error
   );
 }
 
@@ -133,6 +129,19 @@ ERP.extendOk = function (payload) {
 
 ERP.withUiGuard = function (fn) {
   return ERP.wrap(fn);
+};
+
+// Sheet toast is unavailable in some Google Workspace modes; fall back to a modal-less msgBox.
+ERP.uiToast = function (message) {
+  try {
+    SpreadsheetApp.getActiveSpreadsheet().toast(message, 'AWARIF ERP', 5);
+  } catch (errToast) {
+    try {
+      SpreadsheetApp.getUi().alert('AWARIF ERP', message);
+    } catch (errAlert) {
+      // No UI available (e.g. headless run); ignore.
+    }
+  }
 };
 
 ERP.getOrCreateSheet = function (name, headers) {
