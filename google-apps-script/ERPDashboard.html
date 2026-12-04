@@ -409,12 +409,16 @@
                 <input class="input" id="set-wa" placeholder="60123456789">
               </div>
               <div class="form-field">
-                <label>Cost-to-make per oil (MYR)</label>
-                <input class="input" id="set-cost-oil" type="number" min="0" step="0.5">
+                <label>Cost per kasturi oil (MYR)</label>
+                <input class="input" id="set-cost-kasturi" type="number" min="0" step="0.1">
+              </div>
+              <div class="form-field">
+                <label>Cost per bidara oil (MYR)</label>
+                <input class="input" id="set-cost-bidara" type="number" min="0" step="0.1">
               </div>
               <div class="form-field">
                 <label>Cost per inhaler (MYR)</label>
-                <input class="input" id="set-cost-inhaler" type="number" min="0" step="0.5">
+                <input class="input" id="set-cost-inhaler" type="number" min="0" step="0.1">
               </div>
             </div>
             <div style="margin-top:12px;">
@@ -957,7 +961,8 @@
       state.settings = s || {};
       $('set-business').value = s['Business name'] || '';
       $('set-wa').value = s['Seller WhatsApp number'] || '';
-      $('set-cost-oil').value = s['Cost-to-make per oil (MYR)'] || '';
+      $('set-cost-kasturi').value = s['Cost per kasturi oil (MYR)'] || '';
+      $('set-cost-bidara').value = s['Cost per bidara oil (MYR)'] || '';
       $('set-cost-inhaler').value = s['Cost per inhaler (MYR)'] || '';
     }
 
@@ -974,7 +979,8 @@
       var payload = {
         'Business name': $('set-business').value.trim() || 'AWARIF',
         'Seller WhatsApp number': $('set-wa').value.trim(),
-        'Cost-to-make per oil (MYR)': $('set-cost-oil').value,
+        'Cost per kasturi oil (MYR)': $('set-cost-kasturi').value,
+        'Cost per bidara oil (MYR)': $('set-cost-bidara').value,
         'Cost per inhaler (MYR)': $('set-cost-inhaler').value
       };
       call('saveSettings', [payload], function (res) {

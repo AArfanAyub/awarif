@@ -36,12 +36,31 @@ ERP.CATALOG = {
 ERP.DEFAULT_SETTINGS = {
   'Business name': 'AWARIF',
   'Seller WhatsApp number': '',
-  'Cost-to-make per oil (MYR)': '6',
-  'Cost per inhaler (MYR)': '4'
+  'Cost per kasturi oil (MYR)': '5.5',
+  'Cost per bidara oil (MYR)': '7',
+  'Cost per inhaler (MYR)': '5'
+};
+
+// Server-owned per-slug cost fallbacks, used when a Settings key is missing.
+ERP.DEFAULT_COSTS = {
+  kasturiOil: 5.5,
+  bidaraOil: 7,
+  inhaler: 5
 };
 
 ERP.DEFAULT_STOCK = 50;
 ERP.DEFAULT_ALERT = 5;
+
+ERP.costForSlug = function (settings, slug) {
+  var map = ERP.DEFAULT_COSTS;
+  if (slug === 'aromastick-bidara-fresh') {
+    return Number(settings['Cost per inhaler (MYR)']) || map.inhaler;
+  }
+  if (slug === 'aromaterapi-bidara-fresh') {
+    return Number(settings['Cost per bidara oil (MYR)']) || map.bidaraOil;
+  }
+  return Number(settings['Cost per kasturi oil (MYR)']) || map.kasturiOil;
+};
 
 /* ---------------------------------------------------------------- menu ---- */
 
@@ -337,8 +356,6 @@ function getDashboardData() {
     var pending = [];
     var unitsBySlug = {};
     var profit30 = 0;
-    var costPerOil = Number(settings['Cost-to-make per oil (MYR)']) || 0;
-    var costPerInhaler = Number(settings['Cost per inhaler (MYR)']) || 0;
 
     for (var i = 0; i < orders.length; i++) {
       var o = orders[i];
@@ -356,7 +373,7 @@ function getDashboardData() {
       for (var slug in items) {
         if (Object.prototype.hasOwnProperty.call(items, slug)) {
           unitsBySlug[slug] = (unitsBySlug[slug] || 0) + items[slug];
-          orderProfit += items[slug] * (slug === 'aromastick-bidara-fresh' ? costPerInhaler : costPerOil);
+          orderProfit += items[slug] * ERP.costForSlug(settings, slug);
         }
       }
       if (t) {
@@ -609,13 +626,10 @@ function getReport(month) {
     }
 
     var settings = ERP.readSettings();
-    var costPerOil = Number(settings['Cost-to-make per oil (MYR)']) || 0;
-    var costPerInhaler = Number(settings['Cost per inhaler (MYR)']) || 0;
     var cogs = 0;
     for (var slug2 in perProduct) {
       if (Object.prototype.hasOwnProperty.call(perProduct, slug2)) {
-        var p = perProduct[slug2];
-        cogs += p.units * (p.slug === 'aromastick-bidara-fresh' ? costPerInhaler : costPerOil);
+        cogs += perProduct[slug2].units * ERP.costForSlug(settings, slug2);
       }
     }
     // Shipping is pass-through revenue; profit counts product revenue only.
