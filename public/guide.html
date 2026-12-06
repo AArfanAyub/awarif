@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWARIF — How the store and ERP work · A visual walkthrough</title>
+<meta name="description" content="A step-by-step visual guide to the AWARIF storefront and the Google Sheets ERP behind it.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #FAF8F4; color: #1C1A17; line-height: 1.6;
+  }
+  .accent { color: #B45B3E; }
+  .muted { color: #6F6860; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+
+  header.hero { text-align: center; padding: 56px 20px 40px; }
+  .brand-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 18px; }
+  .brand-circle { width: 34px; height: 34px; border: 2.5px solid #B45B3E; border-radius: 50%; position: relative; }
+  .brand-circle::after { content: ""; position: absolute; left: -18px; right: -18px; bottom: -9px; height: 2.5px; background: #1C1A17; border-radius: 2px; }
+  .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 20px; letter-spacing: 8px; font-weight: bold; }
+  .kicker { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #B45B3E; font-weight: 600; margin-bottom: 10px; }
+  h1 { font-family: Georgia, serif; font-size: 42px; font-weight: normal; margin-bottom: 14px; }
+  .sub { color: #6F6860; font-size: 17px; max-width: 560px; margin: 0 auto 24px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 28px; }
+  .badge { background: #fff; border: 1px solid #E5DFD6; border-radius: 999px; padding: 6px 16px; font-size: 13px; color: #1C1A17; }
+  .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 600; }
+  .btn-primary { background: #1C1A17; color: #fff; }
+  .btn-primary:hover { background: #B45B3E; }
+  .btn-ghost { background: #fff; color: #1C1A17; border: 1px solid #E5DFD6; }
+  .btn-ghost:hover { border-color: #B45B3E; color: #B45B3E; }
+
+  nav.toc { background: #fff; border: 1px solid #E5DFD6; border-radius: 6px; padding: 18px 24px; margin: 0 auto 48px; max-width: 860px; }
+  nav.toc b { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #6F6860; }
+  nav.toc ol { margin: 10px 0 0 20px; columns: 2; column-gap: 40px; font-size: 14px; }
+  nav.toc li { margin-bottom: 6px; break-inside: avoid; }
+  nav.toc a { color: #1C1A17; text-decoration: none; }
+  nav.toc a:hover { color: #B45B3E; }
+
+  section.slide { background: #fff; border: 1px solid #E5DFD6; border-radius: 8px; padding: 40px; margin-bottom: 28px; }
+  .step-label { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: #B45B3E; font-weight: 700; margin-bottom: 8px; }
+  section.slide h2 { font-family: Georgia, serif; font-size: 28px; font-weight: normal; margin-bottom: 10px; }
+  .intro { color: #6F6860; margin-bottom: 18px; font-size: 15px; }
+  ul.points { margin: 0 0 20px 22px; font-size: 15px; }
+  ul.points li { margin-bottom: 8px; }
+  .good-to-know { background: #F7EDE8; border-left: 3px solid #B45B3E; padding: 12px 16px; font-size: 14px; border-radius: 0 4px 4px 0; margin-bottom: 22px; }
+  .good-to-know b { color: #B45B3E; }
+  figure.screen { margin: 0; }
+  figure.screen img { width: 100%; border: 1px solid #E5DFD6; border-radius: 6px; display: block; }
+  figcaption { font-size: 13px; color: #6F6860; margin-top: 10px; text-align: center; }
+
+  footer { text-align: center; padding: 48px 20px 64px; }
+  footer .big { font-family: Georgia, serif; font-size: 26px; margin-bottom: 16px; }
+  footer .links { margin-bottom: 20px; }
+  footer a { color: #B45B3E; }
+  .nav-hint { color: #6F6860; font-size: 13px; margin-top: 16px; }
+  .top-link { display: inline-block; margin-top: 14px; font-size: 13px; color: #6F6860; text-decoration: none; }
+  .top-link:hover { color: #B45B3E; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 30px; }
+    section.slide { padding: 24px; }
+    nav.toc ol { columns: 1; }
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="hero">
+  <div class="brand-row">
+    <span class="brand-circle" aria-hidden="true"></span>
+    <span class="brand-name">AWARIF</span>
+  </div>
+  <div class="kicker">How it works</div>
+  <h1>A visual walkthrough of the store and the ERP</h1>
+  <p class="sub">From a customer's first tap to the seller's monthly profit report — every screen, in order. No sign-up needed to follow along.</p>
+  <div class="badges">
+    <span class="badge">Free, forever</span>
+    <span class="badge">No account needed to shop</span>
+    <span class="badge">Pays with Touch 'n Go eWallet</span>
+    <span class="badge">Works on any phone</span>
+  </div>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="https://awarif.pages.dev">Open the live store</a>
+    <a class="btn btn-ghost" href="#step-1">Start the walkthrough</a>
+  </div>
+</header>
+
+<nav class="toc wrap">
+  <b>Contents</b>
+  <ol>
+    <li><a href="#step-1">Browse the collection</a></li>
+    <li><a href="#step-2">Add to cart</a></li>
+    <li><a href="#step-3">Review the cart</a></li>
+    <li><a href="#step-4">Fill the checkout</a></li>
+    <li><a href="#step-5">Confirm and keep the receipt</a></li>
+    <li><a href="#step-6">The order lands in the sheet</a></li>
+    <li><a href="#step-7">Open the ERP from the menu</a></li>
+    <li><a href="#step-8">Verify payment in the dashboard</a></li>
+    <li><a href="#step-9">Manage the order pipeline</a></li>
+    <li><a href="#step-10">Check stock and adjust</a></li>
+    <li><a href="#step-11">Read the monthly report</a></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+  <section class="slide" id="step-1">
+    <div class="step-label">Step 1 of 11</div>
+    <h2>Browse the collection</h2>
+    <p class="intro">The storefront opens on the hero — "Scents of stillness." — with all seven products below.</p>
+    <ul class="points">
+      <li>Every product card shows a real photo, scent family, and price.</li>
+      <li>Kasturi oils are RM14.00; the Aromastick inhaler is RM10.00.</li>
+      <li>Tap any card to read the full description on its own page.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> no account, no sign-up — just browse and buy.</div>
+    <figure class="screen">
+      <img src="erp/storefront-home.png" alt="AWARIF storefront home page with the product catalogue" loading="lazy">
+      <figcaption>The catalogue: seven products, one calm page.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" id="step-2">
+    <div class="step-label">Step 2 of 11</div>
+    <h2>Add to cart</h2>
+    <p class="intro">Set a quantity with the stepper and press Add to cart — the button confirms with "Added".</p>
+    <ul class="points">
+      <li>The cart button in the header shows a live count badge.</li>
+      <li>The cart survives page reloads, so nothing is lost.</li>
+      <li>Mix oils and inhalers freely — totals update instantly.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> quantities are capped at 99 per item; the stepper clamps automatically.</div>
+  </section>
+
+  <section class="slide" id="step-3">
+    <div class="step-label">Step 3 of 11</div>
+    <h2>Review the cart</h2>
+    <p class="intro">Opening the cart slides in a drawer from the right with everything in it.</p>
+    <ul class="points">
+      <li>Each line shows the per-item price and line total.</li>
+      <li>Adjust quantities or remove items right in the drawer.</li>
+      <li>The subtotal updates before you ever reach checkout.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> press Escape or tap outside the drawer to close it at any time.</div>
+  </section>
+
+  <section class="slide" id="step-4">
+    <div class="step-label">Step 4 of 11</div>
+    <h2>Fill the checkout</h2>
+    <p class="intro">One page: your details on the left, a live order summary on the right.</p>
+    <ul class="points">
+      <li>Malaysian phone format is validated as you type.</li>
+      <li>Choose Delivery (West RM7 / East RM10) or free self-pickup.</li>
+      <li>The DuitNow QR panel shows exactly how much to pay.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> the summary recalculates the moment you switch between delivery and pickup.</div>
+    <figure class="screen">
+      <img src="erp/storefront-receipt.png" alt="AWARIF checkout summary with delivery and totals" loading="lazy">
+      <figcaption>The checkout summary — postage and total update live.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" id="step-5">
+    <div class="step-label">Step 5 of 11</div>
+    <h2>Confirm and keep the receipt</h2>
+    <p class="intro">After Confirm order, the customer sees a reference to keep — and can download a PNG receipt.</p>
+    <ul class="points">
+      <li>The reference format is AWARIF-YYYYMMDD-XXXXX.</li>
+      <li>The receipt shows every detail: items, postage, total, payment method.</li>
+      <li>Order status is never shown to the customer — the seller verifies payment privately.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> if the connection drops at confirm time, the order is saved on the device and sent automatically later.</div>
+  </section>
+
+  <section class="slide" id="step-6">
+    <div class="step-label">Step 6 of 11</div>
+    <h2>The order lands in the sheet</h2>
+    <p class="intro">On the seller's side, every confirmed order appears as a row in the private Google Sheet.</p>
+    <ul class="points">
+      <li>Thirteen columns: reference, customer, items, postage, total, status.</li>
+      <li>Everything is recomputed server-side — the sheet always shows true totals.</li>
+      <li>The hidden Audit tab records every accepted order for deduplication.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> the sheet is protected — only the owner and the script can edit it.</div>
+    <figure class="screen">
+      <img src="erp/erp-orders-sheet-grid.png" alt="Google Sheet Orders tab with real order rows" loading="lazy">
+      <figcaption>The Orders tab — each row is one real order from the site.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" id="step-7">
+    <div class="step-label">Step 7 of 11</div>
+    <h2>Open the ERP from the menu</h2>
+    <p class="intro">The spreadsheet has its own "AWARIF ERP" menu in the menu bar.</p>
+    <ul class="points">
+      <li>One click on "Open dashboard" launches the ERP over the sheet.</li>
+      <li>No extra software, no second app — it lives inside Google Sheets.</li>
+      <li>The dashboard connects with a green "synced" indicator.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> the same menu also offers "Setup / repair sheets" which rebuilds any missing tabs.</div>
+    <figure class="screen">
+      <img src="erp/erp-menu.png" alt="AWARIF ERP custom menu open in Google Sheets" loading="lazy">
+      <figcaption>The custom menu inside Google Sheets — the ERP is one click away.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" id="step-8">
+    <div class="step-label">Step 8 of 11</div>
+    <h2>Verify payment in the dashboard</h2>
+    <p class="intro">The dashboard opens with the numbers that matter and the orders waiting for verification.</p>
+    <ul class="points">
+      <li>KPI cards: revenue, orders, pending count, profit estimate.</li>
+      <li>Each pending order has a one-click "Mark verified" button.</li>
+      <li>Profit uses real per-product costs — not just revenue minus nothing.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> the pending list refreshes live; new orders from the site appear without reloading the sheet.</div>
+    <figure class="screen">
+      <img src="erp/erp-dashboard.png" alt="AWARIF ERP dashboard with KPIs and pending verification list" loading="lazy">
+      <figcaption>The dashboard — verify payments with one click.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" id="step-9">
+    <div class="step-label">Step 9 of 11</div>
+    <h2>Manage the order pipeline</h2>
+    <p class="intro">The Orders section lists every order with search, filters, and status pills.</p>
+    <ul class="points">
+      <li>Statuses: Pending verification → Verified → Shipped → Completed, or Cancelled.</li>
+      <li>Opening an order shows the full detail with status buttons.</li>
+      <li>A WhatsApp follow-up link is built from the customer's number.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> status colour-coding makes the pipeline readable at a glance — amber, blue, purple, green.</div>
+    <figure class="screen">
+      <img src="erp/erp-orders.png" alt="ERP Orders section with status pills" loading="lazy">
+      <figcaption>Every order, its items, total, and status in one table.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" id="step-10">
+    <div class="step-label">Step 10 of 11</div>
+    <h2>Check stock and adjust</h2>
+    <p class="intro">Inventory starts seeded with all seven products and tracks stock per SKU.</p>
+    <ul class="points">
+      <li>Add or reduce stock with one click; every change is logged in Notes.</li>
+      <li>Rows highlight red when stock hits the restock alert threshold.</li>
+      <li>Unit prices come from the same table the storefront uses.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> stock cannot go below zero — the server rejects it and explains why.</div>
+  </section>
+
+  <section class="slide" id="step-11">
+    <div class="step-label">Step 11 of 11</div>
+    <h2>Read the monthly report</h2>
+    <p class="intro">Pick a month and the Reports section produces the whole picture.</p>
+    <ul class="points">
+      <li>Revenue, orders, units sold, expenses, cost of goods, profit estimate.</li>
+      <li>Revenue vs expenses as a single honest bar.</li>
+      <li>Per-product breakdown: units, unit price, and product revenue.</li>
+    </ul>
+    <div class="good-to-know"><b>Good to know:</b> costs are editable in Settings — kasturi oil, bidara oil, and inhaler each have their own.</div>
+    <figure class="screen">
+      <img src="erp/erp-reports.png" alt="ERP Reports section with monthly P&L" loading="lazy">
+      <figcaption>The December report — profit computed from real costs.</figcaption>
+    </figure>
+  </section>
+
+</main>
+
+<footer>
+  <div class="big">That's the whole loop.</div>
+  <p class="muted" style="max-width:520px;margin:0 auto 22px;">A customer orders in under a minute. The seller verifies it with one click. The spreadsheet that received the order also runs the business. Nothing to pay, nothing to maintain.</p>
+  <div class="links">
+    <a href="https://awarif.pages.dev">Open the live store</a> &nbsp;·&nbsp;
+    <a href="https://github.com/AArfanAyub/awarif">View the source on GitHub</a>
+  </div>
+  <div class="nav-hint">AWARIF · Scents of stillness. · Malaysian heritage fragrance, sold calmly.</div>
+  <a class="top-link" href="#top">Back to top</a>
+</footer>
+
+</body>
+</html>
