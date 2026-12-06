@@ -12,7 +12,7 @@
 
 **Scents of stillness.** · Malaysian heritage fragrance, sold calmly.
 
-[Live demo](https://awarif.pages.dev) · [Security model](SECURITY.md) · [Design system](DESIGN.md) · [ERP](google-apps-script/ERP-README.md)
+[Live demo](https://awarif.pages.dev) · [Visual walkthrough](https://aarfanayub.github.io/awarif/guide.html) · [Security model](SECURITY.md) · [Design system](DESIGN.md) · [ERP](google-apps-script/ERP-README.md)
 
 </div>
 
@@ -29,6 +29,8 @@ The architecture proves a point worth judging: **you can build a trustworthy, ab
 | Catalogue | Checkout | Receipt |
 | --- | --- | --- |
 | ![Catalogue with real product photos](docs/screenshots/home.png) | ![Checkout form with payment panel](docs/screenshots/checkout.png) | ![Downloadable PNG receipt](docs/screenshots/receipt.png) |
+
+**Want the full tour?** The [visual walkthrough](https://aarfanayub.github.io/awarif/guide.html) covers all 11 screens — from the customer's first tap to the seller's monthly profit report — with screenshots of every step, including the ERP inside Google Sheets.
 
 ## Headline feature: the built-in ERP
 
