@@ -1,14 +1,3 @@
-/**
- * AWARIF ERP — Google Apps Script module.
- *
- * Paste this into a SECOND script file in the same Apps Script project that
- * already contains Code.gs (the order-intake Web App). Code.gs writes orders
- * into the "Orders" tab; this module reads that tab and adds inventory,
- * customers, expenses, settings and a dashboard UI.
- *
- * Do not rename the functions here that Code.gs does not define; both files
- * share one global namespace, so avoid duplicating helper names from Code.gs.
- */
 
 var ERP = ERP || {};
 
